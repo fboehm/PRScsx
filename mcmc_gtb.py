@@ -12,7 +12,13 @@ from numpy import random
 import gigrnd
 
 
-def mcmc(a, b, phi, snp_dict, beta_mrg, frq_dict, idx_dict, n, ld_blk, blk_size, n_iter, n_burnin, thin, pop, chrom, out_dir, out_name, meta, write_pst, seed):
+def mcmc(a, b, phi, snp_dict, beta_mrg, frq_dict, idx_dict, n, ld_blk, blk_size, n_iter, n_burnin, thin, pop, chrom, out_dir, out_name, meta, write_pst, seed, psi_cap='clamp'):
+    # psi_cap (experimental, branch exp/uncapped-psi): 'clamp' (default, PRS-CS/PRS-CSx)
+    # sets draws of the local shrinkage psi_j above 1 to 1; 'none' leaves psi_j on (0, inf),
+    # the untruncated gamma-gamma prior, whose delta update is the same conjugate draw.
+    # A comparator for PRScsx_mt's mvcs run with psi_cap='none'.
+    if psi_cap not in ('clamp', 'none'):
+        raise ValueError("psi_cap must be 'clamp' or 'none'")
     print('... MCMC ...')
 
     # seed
@@ -108,7 +114,8 @@ def mcmc(a, b, phi, snp_dict, beta_mrg, frq_dict, idx_dict, n, ld_blk, blk_size,
                     continue
                 else:
                     break
-        psi[psi>1] = 1.0
+        if psi_cap == 'clamp':
+            psi[psi>1] = 1.0
         # Overflow guard on the lower tail of psi. Once the GIG shape a-0.5*n_grp
         # goes negative (a < 0.5 at n_grp=1), the psi -> beta -> xx -> psi feedback
         # can run a null SNP's psi below 1/float64_max = 5.563e-309; from there
